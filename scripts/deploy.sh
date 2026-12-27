@@ -6,8 +6,8 @@ set -euo pipefail
 
 kubectl config use-context "$CONTEXT"
 kubectl apply -f k8s/base/namespace.yaml
-sed -e "s|ghcr.io/REPLACE_OWNER/cloudpulse:latest|${IMAGE}|g" \
-    -e "s|REPLACE_CLOUD|${CLOUD}|g" \
+sed -e "s|ghcr.io/leadwithsree/cloudpulse:latest|${IMAGE}|g" \
+    -e "s|AWS|${CLOUD}|g" \
     k8s/base/deployment.yaml | kubectl apply -f -
 kubectl apply -f k8s/base/service.yaml
 kubectl rollout status deployment/cloudpulse -n cloudpulse --timeout=180s

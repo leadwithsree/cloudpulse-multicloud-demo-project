@@ -30,7 +30,7 @@ module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 20.0"
   cluster_name    = "${var.name}-eks"
-  cluster_version = "1.31"
+  cluster_version = "1.32"
   cluster_endpoint_public_access = true
   cluster_endpoint_public_access_cidrs = var.admin_cidr_blocks
   vpc_id     = module.vpc.vpc_id
