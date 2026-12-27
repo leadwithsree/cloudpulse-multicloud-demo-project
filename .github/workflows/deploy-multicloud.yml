@@ -1,0 +1,47 @@
+name: Deploy to Azure AKS and AWS EKS
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Immutable image tag (12-character commit SHA)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cloud: AZURE
+            kubeconfig_secret: AKS_KUBECONFIG
+          - cloud: AWS
+            kubeconfig_secret: EKS_KUBECONFIG
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ matrix.cloud == 'AZURE' && secrets.AKS_KUBECONFIG || secrets.EKS_KUBECONFIG }}
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+      - name: Deploy application
+        env:
+          CLOUD: ${{ matrix.cloud }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          OWNER_LOWER="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          IMAGE="ghcr.io/${OWNER_LOWER}/cloudpulse:${IMAGE_TAG}"
+          kubectl apply -f k8s/base/namespace.yaml
+          sed -e "s|ghcr.io/REPLACE_OWNER/cloudpulse:latest|${IMAGE}|g" \
+              -e "s|REPLACE_CLOUD|${CLOUD}|g" \
+              k8s/base/deployment.yaml | kubectl apply -f -
+          kubectl apply -f k8s/base/service.yaml
+          kubectl rollout status deployment/cloudpulse -n cloudpulse --timeout=180s

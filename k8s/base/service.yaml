@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudpulse
+  namespace: cloudpulse
+  labels:
+    app: cloudpulse
+spec:
+  type: LoadBalancer
+  selector:
+    app: cloudpulse
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000
